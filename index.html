@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ESP32 Gamepad Pro</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<style>
+body { margin:0; background:#111; color:white; font-family:Arial; display:flex; flex-direction:column; align-items:center; }
+h1 { margin:10px; }
+
+.gamepad {
+  display:flex;
+  justify-content:space-between;
+  width:100%;
+  max-width:600px;
+  padding:10px;
+}
+
+/* Стики */
+.stick {
+  width:150px; height:150px;
+  background:#333;
+  border-radius:50%;
+  position:relative;
+}
+.knob {
+  width:60px; height:60px;
+  background:#aaa;
+  border-radius:50%;
+  position:absolute;
+  top:45px; left:45px;
+}
+
+/* Крестовина */
+.dpad {
+  display:grid;
+  grid-template-columns:50px 50px 50px;
+  grid-template-rows:50px 50px 50px;
+  gap:5px;
+  align-items:center;
+  justify-items:center;
+}
+.dpad button { width:50px; height:50px; }
+
+/* Кнопки XYAB */
+.abxy {
+  position:relative;
+  width:150px; height:150px;
+}
+.abxy button {
+  position:absolute;
+  width:50px; height:50px;
+  border-radius:50%;
+  border:none;
+  background:#444;
+  color:white;
+  font-size:18px;
+}
+
+#y { top:0; left:50px; }
+#x { top:50px; left:0; }
+#b { top:50px; right:0; }
+#a { bottom:0; left:50px; }
+
+button:active { background:#777; }
+
+.top {
+  display:flex;
+  justify-content:space-between;
+  width:100%;
+  max-width:600px;
+  padding:0 20px;
+}
+
+</style>
+</head>
+<body>
+
+<h1>ESP32 Gamepad</h1>
+
+<div class="top">
+  <button ontouchstart="send('l1')">L1</button>
+  <button ontouchstart="send('r1')">R1</button>
+</div>
+
+<div class="gamepad">
+
+  <!-- D-Pad -->
+  <div class="dpad">
+    <div></div>
+    <button ontouchstart="send('forward')">▲</button>
+    <div></div>
+
+    <button ontouchstart="send('left')">◀</button>
+    <div></div>
+    <button ontouchstart="send('right')">▶</button>
+
+    <div></div>
+    <button ontouchstart="send('back')">▼</button>
+    <div></div>
+  </div>
+
+  <!-- Левый стик -->
+  <div class="stick" id="stick">
+    <div class="knob" id="knob"></div>
+  </div>
+
+  <!-- Правые кнопки -->
+  <div class="abxy">
+    <button id="y" ontouchstart="send('y')">Y</button>
+    <button id="x" ontouchstart="send('x')">X</button>
+    <button id="b" ontouchstart="send('b')">B</button>
+    <button id="a" ontouchstart="send('a')">A</button>
+  </div>
+
+</div>
+
+<div>
+  <button ontouchstart="send('lights')">💡</button>
+</div>
+
+<script>
+const espIP = "http://192.168.4.1";
+
+function send(cmd) {
+  fetch(espIP + "/" + cmd).catch(()=>{});
+}
+
+// Стик
+const stick = document.getElementById('stick');
+const knob = document.getElementById('knob');
+
+stick.addEventListener('touchmove', (e) => {
+  const rect = stick.getBoundingClientRect();
+  const t = e.touches[0];
+
+  let x = t.clientX - rect.left - 75;
+  let y = t.clientY - rect.top - 75;
+
+  x = Math.max(-60, Math.min(60, x));
+  y = Math.max(-60, Math.min(60, y));
+
+  knob.style.left = (x + 60) + 'px';
+  knob.style.top = (y + 60) + 'px';
+
+  let dir = "stop";
+
+  if (y < -20) dir = "forward";
+  else if (y > 20) dir = "back";
+  else if (x < -20) dir = "left";
+  else if (x > 20) dir = "right";
+
+  send(dir);
+});
+
+stick.addEventListener('touchend', () => {
+  knob.style.left = '45px';
+  knob.style.top = '45px';
+  send('stop');
+});
+
+// Поворот экрана
+screen.orientation?.lock?.('landscape').catch(()=>{});
+</script>
+
+</body>
+</html>
